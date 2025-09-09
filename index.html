@@ -1,0 +1,888 @@
+# Create a complete 80/20 (Pareto) Book + PWA Website/App package
+import os, json, textwrap, zipfile, datetime
+
+base = "/mnt/data/pareto8020"
+assets = os.path.join(base, "assets")
+os.makedirs(assets, exist_ok=True)
+
+# ---------- index.html (PWA App + Website) ----------
+index_html = r"""<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>80/20 Blueprint — Master the Pareto Principle</title>
+  <meta name="description" content="A state-of-the-art 80/20 Analyzer, Habit Focus, and 30-Day Challenge. Find the vital few, cut the trivial many, and live by leverage." />
+  <meta property="og:title" content="80/20 Blueprint — Master the Pareto Principle" />
+  <meta property="og:description" content="Interactive 80/20 Analyzer + Habit Focus + PWA offline-first app. Discover your 20% that drives 80% of results." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#111832; --muted:#9aa4b2; --fg:#eef2ff;
+      --brand:#6aa0ff; --brand2:#62f2c7; --danger:#ff6b6b; --ok:#75e39a;
+      --card: rgba(255,255,255,.06); --glass: rgba(255,255,255,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu;
+      background: radial-gradient(1200px 700px at 20% -20%, #18224a 0, transparent 60%), radial-gradient(900px 600px at 120% 10%, #113a58 0, transparent 60%), var(--bg);
+      color:var(--fg); line-height:1.55;
+    }
+    a{color:var(--brand)}
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(8px);
+      background: linear-gradient(180deg, rgba(11,16,32,.9), rgba(11,16,32,.6));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1120px; margin:0 auto; padding:16px}
+    .hero{display:grid; grid-template-columns:1.1fr .9fr; gap:24px; padding:40px 16px 24px; align-items:center}
+    .box{background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:20px; padding:20px; box-shadow:var(--shadow)}
+    h1{font-size:40px; line-height:1.1; margin:0 0 10px}
+    h2{font-size:28px; line-height:1.2; margin:20px 0 10px}
+    h3{font-size:20px; margin:16px 0 8px}
+    p{margin:8px 0}
+    .tag{display:inline-block; padding:6px 10px; border-radius:999px; background:linear-gradient(90deg, var(--brand), var(--brand2)); color:#081120; font-weight:700; font-size:12px; letter-spacing:.2px}
+    .btn{display:inline-flex; align-items:center; gap:8px; padding:12px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.12); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); color:var(--fg); cursor:pointer; text-decoration:none; font-weight:600}
+    .btn:hover{border-color:rgba(255,255,255,.25); transform:translateY(-1px)}
+    .grid{display:grid; gap:16px}
+    .two{grid-template-columns:1fr 1fr}
+    .three{grid-template-columns:repeat(3, 1fr)}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono"; font-size:12px}
+    .small{font-size:12px; color:var(--muted)}
+    .pill{padding:4px 8px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1); font-size:12px}
+    .ok{color:var(--ok)} .bad{color:var(--danger)}
+    canvas{max-width:100%; background:rgba(0,0,0,.25); border-radius:12px}
+    .footer{padding:28px 16px; text-align:center; color:var(--muted)}
+    .rtl{direction:rtl}
+    @media (max-width:960px){
+      .hero{grid-template-columns:1fr}
+      h1{font-size:34px}
+    }
+    /* Accessible focus */
+    :focus-visible{outline:2px dashed var(--brand2); outline-offset:3px; border-radius:8px}
+    .skip{position:absolute; left:-9999px}
+    .skip:focus{left:12px; top:12px; background:var(--fg); color:#000; padding:8px 10px; border-radius:8px}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+    <div style="display:flex; align-items:center; gap:12px">
+      <img src="assets/icon-192.png" alt="80/20 icon" width="32" height="32" />
+      <strong>80/20 Blueprint</strong>
+    </div>
+    <nav style="display:flex; gap:10px; align-items:center">
+      <button class="btn" id="langBtn" aria-label="Change language">🌐 <span id="langLabel">EN</span></button>
+      <a class="btn" href="book.html" target="_blank" rel="noopener">📖 Book</a>
+      <a class="btn" href="worksheets.html" target="_blank" rel="noopener">🖨️ Worksheets</a>
+      <a class="btn" href="#" id="installBtn" style="display:none">⬇️ Install App</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="hero">
+    <div>
+      <span class="tag" data-i="tagline">Find the Vital Few. Cut the Trivial Many.</span>
+      <h1 data-i="hero_title">Master the 80/20 Rule — unlock life’s hidden leverage</h1>
+      <p class="small" data-i="hero_sub">20% of inputs drive 80% of outputs. This app helps you discover your 20%—and live by it.</p>
+      <div style="display:flex; gap:10px; margin-top:12px">
+        <a class="btn" href="#analyzer">⚡ <span data-i="cta_analyzer">Open 80/20 Analyzer</span></a>
+        <a class="btn" href="#challenge">🎯 <span data-i="cta_challenge">Join 30-Day Challenge</span></a>
+      </div>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0" data-i="viz_title">Your leverage at a glance</h3>
+      <canvas id="pareto" width="640" height="360" aria-label="Pareto chart"></canvas>
+      <p class="small" data-i="viz_note">The curve shows cumulative value from your highest-leverage tasks. Aim to get 80%+ from the first 20% of items.</p>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="box" id="analyzer">
+      <h2 data-i="an_title">80/20 Analyzer</h2>
+      <p class="small" data-i="an_desc">Add tasks with estimates. We compute leverage and reveal your vital few.</p>
+      <form id="taskForm" style="display:grid; grid-template-columns:1.2fr .8fr .8fr .8fr; gap:10px; align-items:end">
+        <label style="display:grid"><span class="small" data-i="label_task">Task</span><input id="taskTitle" required placeholder="Draft proposal…" /></label>
+        <label style="display:grid"><span class="small" data-i="label_time">Time (min)</span><input id="taskTime" type="number" min="1" value="30" /></label>
+        <label style="display:grid"><span class="small" data-i="label_impact">Impact (1–5)</span><input id="taskImpact" type="number" min="1" max="5" value="3" /></label>
+        <button class="btn" type="submit" id="addBtn">➕ <span data-i="btn_add">Add</span></button>
+        <label style="display:grid"><span class="small" data-i="label_effort">Effort (1–5)</span><input id="taskEffort" type="number" min="1" max="5" value="3" /></label>
+        <label style="display:grid"><span class="small" data-i="label_urgency">Urgency (0–5)</span><input id="taskUrgency" type="number" min="0" max="5" value="0" /></label>
+        <label style="display:grid"><span class="small" data-i="label_alignment">Alignment (0–5)</span><input id="taskAlign" type="number" min="0" max="5" value="3" /></label>
+        <button class="btn" type="button" id="clearBtn">🧹 <span data-i="btn_clear">Clear</span></button>
+      </form>
+      <div style="display:flex; gap:10px; margin:12px 0">
+        <button class="btn" id="exportJson">⬇️ <span data-i="btn_export">Export JSON</span></button>
+        <button class="btn" id="importJson">⬆️ <span data-i="btn_import">Import JSON</span></button>
+        <button class="btn" id="oneClick" title="Add demo tasks">✨ <span data-i="btn_demo">Demo</span></button>
+      </div>
+      <div class="small" aria-live="polite" id="stats"></div>
+      <div id="taskList" class="grid" style="margin-top:10px"></div>
+    </div>
+
+    <div class="box">
+      <h2 data-i="hab_title">Habit Focus</h2>
+      <p class="small" data-i="hab_desc">Turn your top 20% into daily actions. Track streaks, protect focus.</p>
+      <form id="habitForm" style="display:grid; grid-template-columns:1fr auto; gap:10px">
+        <input id="habitTitle" placeholder="90-minute deep work on vital task" />
+        <button class="btn" type="submit">➕ <span data-i="btn_add">Add</span></button>
+      </form>
+      <div id="habitList" class="grid" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="box" id="challenge" style="margin-top:16px">
+    <h2 data-i="ch_title">30-Day 80/20 Challenge</h2>
+    <p class="small" data-i="ch_desc">A guided month to transform how you work, learn, and live. Small shifts → massive outcomes.</p>
+    <div id="challengeGrid" class="grid three"></div>
+  </section>
+
+  <section class="grid two" style="margin:16px 0">
+    <div class="box">
+      <h2 data-i="res_title">Resources</h2>
+      <ul>
+        <li data-i="res1">Quickstart: Do a 15-minute 80/20 audit on your calendar and to-do list.</li>
+        <li data-i="res2">Batch Low-Value: Group the trivial many into a single 30-minute block.</li>
+        <li data-i="res3">Design For Leverage: Ask, “What is the smallest input with the biggest output?”</li>
+        <li data-i="res4">Automate & Delegate: Use tech and teams to keep you in the top 20% zone.</li>
+        <li data-i="res5">Protect Energy: Sleep, nutrition, movement—vital few for your body.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2 data-i="why_title">Why 80/20 Works</h2>
+      <p data-i="why_p1">Inputs are not equal. In complex systems, outputs follow heavy-tailed distributions. Focus beats force.</p>
+      <p data-i="why_p2">Your mission: identify the “vital few,” double down, and prune the rest. That is leverage.</p>
+      <div class="grid two" style="margin-top:8px">
+        <div class="pill">⚡ Leverage</div>
+        <div class="pill">🧠 Focus</div>
+        <div class="pill">🗑️ Eliminate Waste</div>
+        <div class="pill">📈 Compounding</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div>Made with ❤️ — 10% of profits pledged to fight hunger. | <a href="README.txt" target="_blank" rel="noopener">Readme</a></div>
+</footer>
+
+<script>
+// ===== i18n =====
+const i18n = {
+  en: {
+    tagline:"Find the Vital Few. Cut the Trivial Many.",
+    hero_title:"Master the 80/20 Rule — unlock life’s hidden leverage",
+    hero_sub:"20% of inputs drive 80% of outputs. This app helps you discover your 20%—and live by it.",
+    cta_analyzer:"Open 80/20 Analyzer",
+    cta_challenge:"Join 30-Day Challenge",
+    viz_title:"Your leverage at a glance",
+    viz_note:"The curve shows cumulative value from your highest-leverage tasks. Aim to get 80%+ from the first 20% of items.",
+    an_title:"80/20 Analyzer",
+    an_desc:"Add tasks with estimates. We compute leverage and reveal your vital few.",
+    label_task:"Task",
+    label_time:"Time (min)",
+    label_impact:"Impact (1–5)",
+    label_effort:"Effort (1–5)",
+    label_urgency:"Urgency (0–5)",
+    label_alignment:"Alignment (0–5)",
+    btn_add:"Add",
+    btn_clear:"Clear",
+    btn_export:"Export JSON",
+    btn_import:"Import JSON",
+    btn_demo:"Demo",
+    hab_title:"Habit Focus",
+    hab_desc:"Turn your top 20% into daily actions. Track streaks, protect focus.",
+    ch_title:"30-Day 80/20 Challenge",
+    ch_desc:"A guided month to transform how you work, learn, and live. Small shifts → massive outcomes.",
+    res_title:"Resources",
+    res1:"Quickstart: Do a 15-minute 80/20 audit on your calendar and to-do list.",
+    res2:"Batch Low-Value: Group the trivial many into a single 30-minute block.",
+    res3:"Design For Leverage: Ask, “What is the smallest input with the biggest output?”",
+    res4:"Automate & Delegate: Use tech and teams to keep you in the top 20% zone.",
+    res5:"Protect Energy: Sleep, nutrition, movement—vital few for your body.",
+    why_title:"Why 80/20 Works",
+    why_p1:"Inputs are not equal. In complex systems, outputs follow heavy-tailed distributions. Focus beats force.",
+    why_p2:"Your mission: identify the “vital few,” double down, and prune the rest. That is leverage.",
+  },
+  fr: {
+    tagline:"Trouvez les quelques essentiels. Coupez le superflu.",
+    hero_title:"Maîtrisez la règle 80/20 — libérez le levier caché de la vie",
+    hero_sub:"20 % des efforts génèrent 80 % des résultats. Cette app vous aide à découvrir vos 20 % — et à les vivre.",
+    cta_analyzer:"Ouvrir l’Analyse 80/20",
+    cta_challenge:"Rejoindre le défi de 30 jours",
+    viz_title:"Votre levier en un coup d’œil",
+    viz_note:"La courbe montre la valeur cumulée de vos tâches à fort levier. Visez 80 % à partir des 20 % premiers éléments.",
+    an_title:"Analyse 80/20",
+    an_desc:"Ajoutez des tâches et des estimations. Nous calculons le levier et révélons vos essentiels.",
+    label_task:"Tâche",
+    label_time:"Temps (min)",
+    label_impact:"Impact (1–5)",
+    label_effort:"Effort (1–5)",
+    label_urgency:"Urgence (0–5)",
+    label_alignment:"Alignement (0–5)",
+    btn_add:"Ajouter",
+    btn_clear:"Effacer",
+    btn_export:"Exporter JSON",
+    btn_import:"Importer JSON",
+    btn_demo:"Démo",
+    hab_title:"Focus Habitudes",
+    hab_desc:"Transformez vos 20 % en actions quotidiennes. Suivez vos séries, protégez votre focus.",
+    ch_title:"Défi 30 jours 80/20",
+    ch_desc:"Un mois guidé pour transformer votre travail, vos apprentissages et votre vie. Petits gestes → grands effets.",
+    res_title:"Ressources",
+    res1:"Démarrage rapide : audit 80/20 de 15 minutes sur votre agenda et vos tâches.",
+    res2:"Regroupez le faible valeur : un bloc unique de 30 minutes.",
+    res3:"Concevez pour le levier : « quel est l’effort minimal pour le maximum d’effet ? »",
+    res4:"Automatisez & déléguez pour rester dans la zone des 20 %.",
+    res5:"Protégez l’énergie : sommeil, nutrition, mouvement — vos essentiels.",
+    why_title:"Pourquoi le 80/20 fonctionne",
+    why_p1:"Les entrées ne sont pas égales. Les sorties suivent des distributions à queue lourde. Le focus bat la force.",
+    why_p2:"Votre mission : repérer l’essentiel, doubler la mise, élaguer le reste. C’est le levier.",
+  },
+  ar: {
+    tagline:"اعثر على القليل الحيوي. وتخلّص من الكثير التافه.",
+    hero_title:"أتقِن قاعدة 80/20 — وافتح رافعة الحياة الخفية",
+    hero_sub:"%20 من المدخلات تولّد %80 من النتائج. هذا التطبيق يساعدك على اكتشاف الـ%20 — والعيش بها.",
+    cta_analyzer:"افتح محلّل 80/20",
+    cta_challenge:"انضم لتحدّي 30 يومًا",
+    viz_title:"رافعتك لمحة واحدة",
+    viz_note:"تُظهر المنحنى القيمة التراكمية لأعلى المهام رافعة. الهدف: %80+ من أول %20 من العناصر.",
+    an_title:"محلّل 80/20",
+    an_desc:"أضِف المهام مع التقديرات. نحسب الرافعة ونكشف القليل الحيوي.",
+    label_task:"المهمة",
+    label_time:"الوقت (دقيقة)",
+    label_impact:"الأثر (1–5)",
+    label_effort:"الجهد (1–5)",
+    label_urgency:"الإلحاح (0–5)",
+    label_alignment:"المواءمة (0–5)",
+    btn_add:"أضِف",
+    btn_clear:"مسح",
+    btn_export:"تصدير JSON",
+    btn_import:"استيراد JSON",
+    btn_demo:"تجريبي",
+    hab_title:"تركيز العادات",
+    hab_desc:"حوِّل الـ%20 العليا إلى أفعال يومية. تتبّع السلاسل واحمِ تركيزك.",
+    ch_title:"تحدّي 30 يومًا لقاعدة 80/20",
+    ch_desc:"شهرٌ مُوجّه ليحوّل عملك وتعلّمك وحياتك. تغييرات صغيرة → نتائج ضخمة.",
+    res_title:"الموارد",
+    res1:"ابدأ سريعًا: تدقيق 80/20 لمدة 15 دقيقة لجدولك وقائمة مهامك.",
+    res2:"اجمع منخفض القيمة في كتلة واحدة لمدة 30 دقيقة.",
+    res3:"صمِّم للرافعة: «ما أصغر إدخال يحقق أكبر إخراج؟»",
+    res4:"أتمتة وتفويض لإبقائك في منطقة الـ%20.",
+    res5:"احمِ طاقتك: النوم والتغذية والحركة — القليل الحيوي لجسدك.",
+    why_title:"لماذا تعمل قاعدة 80/20",
+    why_p1:"المدخلات ليست متساوية. المخرجات تتبع توزيعات ذوات ذيول ثقيلة. التركيز يتفوّق على القوّة.",
+    why_p2:"مهمتك: حدّد القليل الحيوي، ضاعف الاستثمار، واقطع الباقي. هذه هي الرافعة.",
+  }
+};
+let currentLang = localStorage.getItem("lang") || "en";
+const $ = (sel)=>document.querySelector(sel);
+const $$ = (sel)=>[...document.querySelectorAll(sel)];
+function applyLang(){
+  const dict = i18n[currentLang] || i18n.en;
+  $$("[data-i]").forEach(el=>{ const k = el.getAttribute("data-i"); if(dict[k]) el.textContent = dict[k]; });
+  document.body.classList.toggle("rtl", currentLang==="ar");
+  $("#langLabel").textContent = currentLang.toUpperCase();
+  localStorage.setItem("lang", currentLang);
+}
+$("#langBtn").addEventListener("click", ()=>{
+  currentLang = currentLang==="en" ? "fr" : currentLang==="fr" ? "ar" : "en";
+  applyLang(); drawPareto();
+});
+
+// ===== Data =====
+let tasks = JSON.parse(localStorage.getItem("tasks")||"[]");
+let habits = JSON.parse(localStorage.getItem("habits")||"[]");
+
+function save(){ localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("habits", JSON.stringify(habits)); }
+
+// ===== Analyzer =====
+function leverageScore(t){
+  const impact = Number(t.impact)||0;
+  const urgency = Number(t.urgency)||0;
+  const align = Number(t.align)||0;
+  const effort = Math.max(1, Number(t.effort)||1);
+  const time = Math.max(1, Number(t.time)||1);
+  // Weighted leverage per minute: amplify impact & alignment, include urgency; penalize effort & time
+  return ((impact*2 + align + urgency) / (effort*0.8 + time/30));
+}
+function totalValue(t){ return (Number(t.impact)||0)* (1 + (Number(t.align)||0)/5) * (1 + (Number(t.urgency)||0)/10); }
+
+function renderTasks(){
+  const list = $("#taskList"); list.innerHTML="";
+  if(!tasks.length){ list.innerHTML = `<div class="small">No tasks yet — add a few and we’ll show your vital few.</div>`; drawPareto(); $("#stats").textContent=""; return; }
+  const enriched = tasks.map((t,i)=>({ ...t, i, L: leverageScore(t), V: totalValue(t) }));
+  enriched.sort((a,b)=> b.L - a.L);
+  // Mark top 20% as vital few
+  const topCount = Math.max(1, Math.floor(enriched.length*0.2));
+  const vitalIds = new Set(enriched.slice(0, topCount).map(x=>x.i));
+
+  // Cumulative Pareto by Value
+  const byValue = [...enriched].sort((a,b)=> b.V - a.V);
+  const total = byValue.reduce((s,x)=> s + x.V, 0) || 1;
+  let cum = 0; let eightyIdx = byValue.length-1;
+  byValue.forEach((x,idx)=>{ cum += x.V; if(cum/total>=0.8 && eightyIdx===byValue.length-1) eightyIdx = idx; });
+
+  $("#stats").innerHTML = `<span class="pill">Tasks: ${tasks.length}</span> <span class="pill">Top 20% count: ${topCount}</span> <span class="pill">Reach 80% value by first ${eightyIdx+1} items</span>`;
+
+  for(const t of enriched){
+    const card = document.createElement("div");
+    card.className = "box";
+    const badge = vitalIds.has(t.i) ? `<span class="pill ok">Vital 20%</span>` : `<span class="pill">Trivial many</span>`;
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; gap:10px; align-items:start">
+        <div>
+          <strong>${t.title||"(untitled)"}</strong>
+          <div class="small mono">time=${t.time}m impact=${t.impact} effort=${t.effort} urgency=${t.urgency} align=${t.align}</div>
+          <div class="small">Leverage: <b>${t.L.toFixed(2)}</b> • Value: <b>${t.V.toFixed(2)}</b> ${badge}</div>
+        </div>
+        <div style="display:flex; gap:8px">
+          <button class="btn" data-act="promote" data-id="${t.i}">⬆️</button>
+          <button class="btn" data-act="delete" data-id="${t.i}">🗑️</button>
+        </div>
+      </div>`;
+    list.appendChild(card);
+  }
+  list.addEventListener("click", (e)=>{
+    const act = e.target.closest("button")?.dataset.act;
+    const id = Number(e.target.closest("button")?.dataset.id);
+    if(Number.isFinite(id)){
+      if(act==="delete"){ tasks = tasks.filter((_,i)=> i!==id); save(); renderTasks(); }
+      if(act==="promote"){ const t = tasks[id]; habits.unshift({ title:t.title, created:Date.now(), streak:0, done:false }); save(); renderHabits(); }
+    }
+  }, { once:true });
+  drawPareto(enriched);
+}
+
+$("#taskForm").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const t = {
+    title: $("#taskTitle").value.trim(),
+    time: Number($("#taskTime").value)||30,
+    impact: Number($("#taskImpact").value)||3,
+    effort: Number($("#taskEffort").value)||3,
+    urgency: Number($("#taskUrgency").value)||0,
+    align: Number($("#taskAlign").value)||3
+  };
+  if(!t.title) return;
+  tasks.push(t); save();
+  $("#taskForm").reset(); $("#taskTime").value=30; $("#taskImpact").value=3; $("#taskEffort").value=3; $("#taskUrgency").value=0; $("#taskAlign").value=3;
+  renderTasks();
+});
+
+$("#clearBtn").addEventListener("click", ()=>{ if(confirm("Clear all tasks?")){ tasks=[]; save(); renderTasks(); } });
+
+$("#exportJson").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify({ tasks, habits }, null, 2)], { type:"application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "8020-data.json"; a.click();
+  URL.revokeObjectURL(url);
+});
+
+$("#importJson").addEventListener("click", ()=>{
+  const inp = document.createElement("input");
+  inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange = ()=>{
+    const f = inp.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{ const data = JSON.parse(reader.result); tasks = data.tasks||[]; habits = data.habits||[]; save(); renderTasks(); renderHabits(); }
+      catch(err){ alert("Invalid JSON"); }
+    };
+    reader.readAsText(f);
+  };
+  inp.click();
+});
+
+$("#oneClick").addEventListener("click", ()=>{
+  // Sample tasks: blended personal/business to showcase curve
+  tasks = [
+    {title:"Send proposal to top 3 clients", time:45, impact:5, effort:2, urgency:4, align:5},
+    {title:"Deep work on flagship feature", time:120, impact:5, effort:3, urgency:3, align:5},
+    {title:"Process random emails", time:60, impact:1, effort:2, urgency:1, align:1},
+    {title:"Gym strength training", time:50, impact:4, effort:3, urgency:1, align:5},
+    {title:"Refactor code comments", time:40, impact:2, effort:2, urgency:1, align:3},
+    {title:"Family dinner & connection", time:90, impact:5, effort:1, urgency:0, align:5},
+    {title:"Social scroll", time:45, impact:1, effort:1, urgency:0, align:0},
+    {title:"Write 1,000 words for book", time:70, impact:5, effort:3, urgency:2, align:5},
+    {title:"Batch admin chores", time:30, impact:2, effort:2, urgency:2, align:2},
+    {title:"Customer interviews (2)", time:60, impact:5, effort:2, urgency:3, align:4},
+  ];
+  save(); renderTasks();
+});
+
+// ===== Habits =====
+function renderHabits(){
+  const list = $("#habitList"); list.innerHTML="";
+  if(!habits.length){ list.innerHTML = `<div class="small">No habits yet — promote a task or add a habit to focus your 20% daily.</div>`; return; }
+  for(const [i,h] of habits.entries()){
+    const card = document.createElement("div");
+    card.className = "box";
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <div><strong>${h.title}</strong><div class="small">Streak: ${h.streak||0} days</div></div>
+        <div style="display:flex; gap:8px">
+          <button class="btn" data-act="tick" data-id="${i}">✅</button>
+          <button class="btn" data-act="del" data-id="${i}">🗑️</button>
+        </div>
+      </div>`;
+    list.appendChild(card);
+  }
+  list.addEventListener("click", (e)=>{
+    const btn = e.target.closest("button"); if(!btn) return;
+    const i = Number(btn.dataset.id); const act = btn.dataset.act;
+    if(act==="tick"){ habits[i].streak = (habits[i].streak||0)+1; save(); renderHabits(); }
+    if(act==="del"){ habits.splice(i,1); save(); renderHabits(); }
+  }, { once:true });
+}
+
+// ===== Challenge =====
+const challengeDays = [
+  "Audit calendar & list — mark top 20% candidates",
+  "Define your One Big Outcome for this month",
+  "Eliminate one trivial task (delete or delegate)",
+  "Schedule 90-minute deep work block",
+  "Batch admin into one 30-minute slot",
+  "Identify your highest-leverage relationship to nurture",
+  "Design a tiny habit that advances your 20%",
+  "Run a 10-item 80/20 on your learning plan",
+  "Automate: one rule, one template, or one Zap",
+  "Protect sleep window tonight",
+  "Ship something small but valuable",
+  "Say ‘no’ to one distraction",
+  "Measure: what produced outsized progress this week?",
+  "Family/health vital block",
+  "Double down on your winning channel",
+  "Ruthless calendar pruning",
+  "Teach someone 80/20 (forces clarity)",
+  "Upgrade your tools for leverage",
+  "Focus sprint: 3 tasks from the vital list",
+  "Ask: “What if I could only work 2 hours today?”",
+  "Price/effort reframe: charge more for higher value",
+  "Simplify your offer or study plan",
+  "Follow up with top 3 opportunities",
+  "Re-batch all low-value tasks",
+  "Automate one more thing",
+  "Ship iteration #2",
+  "Health: movement + nutrition + sunlight",
+  "Run a second 80/20 audit",
+  "Story: write your month’s leverage lesson",
+  "Plan next month’s top 20%"
+];
+function renderChallenge(){
+  const grid = $("#challengeGrid"); grid.innerHTML="";
+  challengeDays.forEach((txt, i)=>{
+    const card = document.createElement("div");
+    card.className="box";
+    card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+      <div><strong>Day ${i+1}</strong><div class="small">${txt}</div></div>
+      <input type="checkbox" aria-label="Done for day ${i+1}" ${localStorage.getItem("ch_"+i)?"checked":""} data-idx="${i}" />
+    </div>`;
+    grid.appendChild(card);
+  });
+  grid.addEventListener("change", (e)=>{
+    const idx = e.target.dataset.idx; if(idx===undefined) return;
+    if(e.target.checked) localStorage.setItem("ch_"+idx, "1"); else localStorage.removeItem("ch_"+idx);
+  }, { once:true });
+}
+
+// ===== Pareto Chart (Canvas) =====
+function drawPareto(list){
+  const cvs = $("#pareto"); if(!cvs) return;
+  const ctx = cvs.getContext("2d");
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  const W = cvs.width, H = cvs.height, P = 32;
+  // Axes
+  ctx.strokeStyle = "rgba(255,255,255,.35)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(P, H-P); ctx.lineTo(W-P, H-P); ctx.moveTo(P, H-P); ctx.lineTo(P, P); ctx.stroke();
+  if(!list){ list = tasks.map((t,i)=>({ ...t, V: totalValue(t)})); list.sort((a,b)=>b.V-a.V); }
+  if(!list.length){ return; }
+  const total = list.reduce((s,x)=>s+x.V, 0) || 1;
+  let cum = 0; const pts = list.map((x, i)=>{ cum += x.V; return { x: i+1, y: cum/total }; });
+  // Scale
+  const maxX = list.length, maxY = 1;
+  function sx(x){ return P + (x/maxX)*(W-2*P); }
+  function sy(y){ return H-P - (y/maxY)*(H-2*P); }
+  // Bars (items share) — first 20% highlighted
+  for(let i=0;i<list.length;i++){
+    const bw = (W-2*P)/maxX;
+    const x = sx(i+0.1), y = sy(list[i].V/total);
+    const barH = (H-P) - y;
+    ctx.fillStyle = (i < Math.max(1, Math.floor(maxX*0.2))) ? "rgba(98,242,199,.85)" : "rgba(255,255,255,.2)";
+    ctx.fillRect(x, y, Math.max(2, bw*0.8), barH);
+  }
+  // Curve
+  ctx.strokeStyle = "rgba(106,160,255,.95)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for(let i=0;i<pts.length;i++){
+    const px = sx(pts[i].x), py = sy(pts[i].y);
+    if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  // 80% line
+  const y80 = sy(0.8);
+  ctx.setLineDash([5,4]); ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(P, y80); ctx.lineTo(W-P, y80); ctx.stroke(); ctx.setLineDash([]);
+  // Labels
+  ctx.fillStyle="#fff"; ctx.font="12px ui-sans-serif, system-ui"; ctx.fillText("0%", P-24, H-P+14); ctx.fillText("100%", W-P-30, H-P+14);
+  ctx.save(); ctx.translate(14, P+10); ctx.rotate(-Math.PI/2); ctx.fillText("Cumulative value", 0, 0); ctx.restore();
+  ctx.fillText("Items →", W/2-24, H-8);
+}
+
+
+// ===== Install PWA =====
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  $("#installBtn").style.display = "inline-flex";
+});
+$("#installBtn").addEventListener("click", async ()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt = null; $("#installBtn").style.display = "none"; }
+});
+
+// ===== Service Worker =====
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js");
+  });
+}
+
+// ===== Init =====
+applyLang(); renderTasks(); renderHabits(); renderChallenge();
+</script>
+</body>
+</html>
+"""
+open(os.path.join(base, "index.html"), "w", encoding="utf-8").write(index_html)
+
+# ---------- manifest.json ----------
+manifest = {
+  "name": "80/20 Blueprint — Master the Pareto Principle",
+  "short_name": "80/20 Blueprint",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
+open(os.path.join(base, "manifest.json"), "w", encoding="utf-8").write(json.dumps(manifest, indent=2))
+
+# ---------- sw.js ----------
+sw_js = r"""const CACHE = '8020-cache-v1';
+const ASSETS = [
+  './index.html','./manifest.json','./worksheets.html','./book.html',
+  './README.txt','./assets/icon-192.png','./assets/icon-512.png'
+];
+self.addEventListener('install', e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));
+});
+self.addEventListener('activate', e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+});
+self.addEventListener('fetch', e=>{
+  e.respondWith(
+    caches.match(e.request).then(r=> r || fetch(e.request).then(res=>{
+      // Cache new GET responses
+      if(e.request.method==='GET'){
+        const copy = res.clone();
+        caches.open(CACHE).then(c=>c.put(e.request, copy));
+      }
+      return res;
+    }).catch(()=> caches.match('./index.html')))
+  );
+});
+"""
+open(os.path.join(base, "sw.js"), "w", encoding="utf-8").write(sw_js)
+
+# ---------- Simple icons (PNG) ----------
+# Create basic PNGs using Pillow (fallback to SVG->png if Pillow available). If Pillow not available, write tiny PNG bytes.
+try:
+    from PIL import Image, ImageDraw
+    for size in (192, 512):
+        img = Image.new("RGBA", (size,size), (11,16,32,255))
+        d = ImageDraw.Draw(img)
+        # Draw 80/20 pie visual
+        d.pieslice([8,8,size-8,size-8], start=0, end=288, fill=(98,242,199,255))  # 80%
+        d.pieslice([8,8,size-8,size-8], start=288, end=360, fill=(106,160,255,255))  # 20%
+        # "20" in center
+        d.ellipse([size*0.35, size*0.35, size*0.65, size*0.65], fill=(255,255,255,30))
+        img.save(os.path.join(assets, f"icon-{size}.png"))
+except Exception as e:
+    # Minimal 1x1 transparent PNGs as fallback
+    tiny = bytes.fromhex('89504E470D0A1A0A0000000D4948445200000001000000010806000000' +
+                         '1F15C4890000000A49444154789C6360000002000155C2BFD50000000049' +
+                         '454E44AE426082')
+    open(os.path.join(assets, "icon-192.png"), "wb").write(tiny)
+    open(os.path.join(assets, "icon-512.png"), "wb").write(tiny)
+
+# ---------- book.html (manuscript with print CSS) ----------
+today = datetime.date.today().strftime("%B %d, %Y")
+book_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 80/20 Blueprint — Mastering the Pareto Principle</title>
+<style>
+ body {{ font-family: Georgia, 'Times New Roman', serif; margin:0; color:#1b1b1b; }}
+ .page {{ max-width: 860px; margin: 0 auto; padding: 36px 20px 80px; }}
+ h1,h2,h3 {{ line-height:1.25 }}
+ h1 {{ font-size: 42px; margin: 16px 0 8px }}
+ h2 {{ font-size: 28px; margin: 28px 0 8px }}
+ h3 {{ font-size: 20px; margin: 18px 0 8px }}
+ p {{ margin: 10px 0 }}
+ .muted {{ color:#555 }}
+ .toc a {{ color:#0d3b66; text-decoration:none }}
+ .callout {{ background:#f6f9ff; border-left: 4px solid #6aa0ff; padding:10px 14px; border-radius:6px; }}
+ .box {{ background:#fafafa; border:1px solid #eee; padding:12px 14px; border-radius:8px }}
+ hr {{ border:none; border-top:1px solid #eee; margin:24px 0 }}
+ @media print {{
+   @page {{ margin: 20mm }}
+   header, .noprint {{ display:none !important }}
+   body {{ color:#000 }}
+ }}
+ header {{ position:sticky; top:0; background:#fff; border-bottom:1px solid #eee; padding:8px 16px; }}
+ header a {{ text-decoration:none; color:#0d3b66; margin-right:16px }}
+</style>
+</head>
+<body>
+<header class="noprint"><a href="index.html">⬅ Back to App</a> • <a href="worksheets.html">Worksheets</a> • <span class="muted">Last updated {today}</span></header>
+<div class="page">
+  <h1>The 80/20 Blueprint</h1>
+  <p class="muted"><em>Mastering the Pareto Principle for Life, Business, and Beyond</em></p>
+  <hr/>
+
+  <h2>Table of Contents</h2>
+  <ol class="toc">
+    <li><a href="#preface">Preface: The Day I Stopped Wrestling the 80%</a></li>
+    <li><a href="#intro">Introduction: Unequal Inputs, Wildly Unequal Outputs</a></li>
+    <li><a href="#ch1">1 — Pareto’s Discovery and the Power Law World</a></li>
+    <li><a href="#ch2">2 — Seeing 80/20 in Your Life (Without Math)</a></li>
+    <li><a href="#ch3">3 — The 80/20 Audit: A 60-Minute Turnaround</a></li>
+    <li><a href="#ch4">4 — Personal Leverage: Health, Energy, Attention</a></li>
+    <li><a href="#ch5">5 — Work Leverage: Products, Clients, Channels</a></li>
+    <li><a href="#ch6">6 — Learning Leverage: Fast Skill, Slow Burn</a></li>
+    <li><a href="#ch7">7 — Money Leverage: Assets over Effort</a></li>
+    <li><a href="#ch8">8 — Teams & Systems: Delegate, Automate, Elevate</a></li>
+    <li><a href="#ch9">9 — The 30-Day 80/20 Reset</a></li>
+    <li><a href="#ch10">10 — Teaching 80/20: Culture of Leverage</a></li>
+    <li><a href="#appendix">Appendix: Checklists, Prompts, and Scorecards</a></li>
+  </ol>
+
+  <hr/>
+
+  <h2 id="preface">Preface: The Day I Stopped Wrestling the 80%</h2>
+  <p>I used to believe progress was linear. If I pushed twice as hard, I would get twice as far. Then I noticed a quiet pattern: a few phone calls changed my whole year, one early morning routine made the rest of the day easy, and a handful of customers generated almost all the revenue. I wasn’t winning because I worked harder—I was winning when I worked on the right things.</p>
+  <p>This book is my answer to a question that never leaves me: <em>What are the fewest actions that create the greatest change?</em> Once you see the curve, you can’t unsee it. And once you use it, you won’t go back to wrestling the 80%.</p>
+
+  <h2 id="intro">Introduction: Unequal Inputs, Wildly Unequal Outputs</h2>
+  <p>In nature, business, art, and even friendships, results are not evenly distributed. Gardeners know a few plants dominate the sunlight; founders know a few customers pay the bills; authors know a few paragraphs carry the book. This is not a moral statement—it’s the shape of complex reality: a heavy-tailed distribution where a vital few account for most of the impact.</p>
+  <div class="callout"><strong>Idea:</strong> The 80/20 Rule is not a magic ratio. It’s a lens for prioritization in an unequal world.</div>
+  <p>Our task is not to chase every opportunity, but to identify and amplify the few that matter most, then prune everything else. In the pages ahead, you’ll learn a set of practical tools to do exactly that for your calendar, your products, your money, your learning, and your life.</p>
+
+  <h2 id="ch1">1 — Pareto’s Discovery and the Power Law World</h2>
+  <p>Vilfredo Pareto observed that 80% of Italy’s land was owned by 20% of the people. Later, engineers and entrepreneurs noticed the same shape in defects, profits, clicks, and code. Mathematicians call these <em>power laws</em>: small changes at the head dominate outcomes at the tail.</p>
+  <h3>Key Takeaways</h3>
+  <ul>
+    <li>In many systems, effort ≠ outcome. A few inputs dominate.</li>
+    <li>Exact ratios vary (70/30, 90/10). The point is asymmetry, not precision.</li>
+    <li>Strategy means allocating attention to the head of the curve.</li>
+  </ul>
+
+  <h2 id="ch2">2 — Seeing 80/20 in Your Life (Without Math)</h2>
+  <p>Start with observation. Which 20% of your activities create most of your progress or joy? Which 20% of people nourish you? Which commitments drain you? Write them down. Patterns emerge fast.</p>
+  <div class="box"><strong>Exercise — The Two Lists:</strong> Make two columns: <em>Vital Few</em> and <em>Trivial Many</em>. Fill each with five items. Circle one to act on today.</div>
+
+  <h2 id="ch3">3 — The 80/20 Audit: A 60-Minute Turnaround</h2>
+  <p>Block one quiet hour. Pull your calendar and to-do list from the last two weeks. Tag each item with H (high leverage), M (medium), L (low). You’re hunting for the <em>H</em>s you should double, and the <em>L</em>s you should batch, automate, or cut.</p>
+  <h3>Scorecard</h3>
+  <ul>
+    <li><strong>Impact</strong> (1–5)</li>
+    <li><strong>Effort</strong> (1–5)</li>
+    <li><strong>Urgency</strong> (0–5)</li>
+    <li><strong>Alignment</strong> (0–5) with your One Big Outcome</li>
+  </ul>
+  <p>Use the Analyzer in the app to compute leverage per minute. Your vital tasks will rise to the top.</p>
+
+  <h2 id="ch4">4 — Personal Leverage: Health, Energy, Attention</h2>
+  <p>Energy multiplies everything. Sleep, strength training, sunlight, and focus blocks routinely sit in the vital few. If you only changed your mornings and your meals, the rest of your life would get easier.</p>
+  <div class="callout"><strong>Protocol:</strong> 90-minute deep work block before communication + protein-rich breakfast + 20 minutes of movement + sunlight.</div>
+
+  <h2 id="ch5">5 — Work Leverage: Products, Clients, Channels</h2>
+  <p>Not all customers, features, or channels are equal. Identify which combinations produce most of your revenue <em>and</em> most of your headaches. Fire the wrong complexity. Say yes to the right constraints.</p>
+  <ul>
+    <li><strong>Products:</strong> Double down on the one that’s beloved and profitable.</li>
+    <li><strong>Clients:</strong> Serve the few who value outcomes and pay on time.</li>
+    <li><strong>Channels:</strong> One channel usually carries the brand—master it.</li>
+  </ul>
+
+  <h2 id="ch6">6 — Learning Leverage: Fast Skill, Slow Burn</h2>
+  <p>Mastery follows 80/20 too. Study the core 20% of principles that unlock 80% of the field. Build projects that force you to apply them. Teach what you learn. Repeat.</p>
+
+  <h2 id="ch7">7 — Money Leverage: Assets over Effort</h2>
+  <p>Wealth compounds when you prioritize assets—skills, systems, products, and investments—that earn while you sleep. Allocate capital, don’t just spend. Track your top 20% purchases that generate outsized value.</p>
+
+  <h2 id="ch8">8 — Teams & Systems: Delegate, Automate, Elevate</h2>
+  <p>Design roles around strengths. Automate grunt work. Build dashboards that surface the few metrics that matter. Your calendar is your culture; protect focus windows for yourself and your team.</p>
+
+  <h2 id="ch9">9 — The 30-Day 80/20 Reset</h2>
+  <p>Use the daily prompts in the app. The goal is not speed; it’s steady leverage. Every day, do one thing that permanently reduces noise or increases signal.</p>
+
+  <h2 id="ch10">10 — Teaching 80/20: Culture of Leverage</h2>
+  <p>Share this mindset with family, teammates, and clients. Celebrate simplification and outcomes over hours. The more people around you think in leverage, the easier life gets.</p>
+
+  <h2 id="appendix">Appendix: Checklists, Prompts, and Scorecards</h2>
+  <ul>
+    <li>One Big Outcome worksheet</li>
+    <li>Weekly 80/20 Review (15 minutes)</li>
+    <li>Modes: Deep Work, Admin Batch, Recovery</li>
+    <li>Delegation Brief template</li>
+    <li>Automation Inventory (rules, scripts, Zaps)</li>
+  </ul>
+
+  <hr/>
+  <p class="muted">© {datetime.date.today().year} 80/20 Blueprint. 10% of profits pledged to fight hunger.</p>
+</div>
+</body>
+</html>
+"""
+open(os.path.join(base, "book.html"), "w", encoding="utf-8").write(book_html)
+
+# ---------- worksheets.html ----------
+worksheets_html = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>80/20 Worksheets — Printables</title>
+<style>
+  body{font-family: system-ui, -apple-system, Segoe UI, Roboto; margin:0; color:#111}
+  .page{max-width:900px; margin:0 auto; padding:20px}
+  h1,h2{line-height:1.2}
+  .sheet{border:1px solid #ddd; border-radius:10px; padding:16px; margin:16px 0; background:#fff}
+  table{border-collapse: collapse; width:100%}
+  th,td{border:1px solid #eee; padding:8px; text-align:left}
+  .muted{color:#666}
+  @media print{
+    body{color:#000}
+    .noprint{display:none !important}
+    .sheet{page-break-inside: avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>80/20 Worksheets</h1>
+  <p class="muted noprint">Tip: Print these or use the in-app Analyzer.</p>
+
+  <div class="sheet">
+    <h2>1) Vital Few vs Trivial Many</h2>
+    <table>
+      <tr><th>Vital Few (Top 20%)</th><th>Trivial Many (Bottom 80%)</th></tr>
+      <tr><td style="height:180px"></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="sheet">
+    <h2>2) 80/20 Audit Scorecard</h2>
+    <table>
+      <tr><th>Task</th><th>Time (min)</th><th>Impact (1–5)</th><th>Effort (1–5)</th><th>Urgency (0–5)</th><th>Alignment (0–5)</th><th>Notes</th></tr>
+      <tr><td style="height:140px"></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="sheet">
+    <h2>3) One Big Outcome (OBO)</h2>
+    <p>Define a single outcome that would make the next 30 days a success.</p>
+    <table>
+      <tr><th>Outcome Statement</th></tr>
+      <tr><td style="height:120px"></td></tr>
+    </table>
+    <table>
+      <tr><th>Why it matters</th><th>How we’ll measure it</th></tr>
+      <tr><td style="height:80px"></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="sheet">
+    <h2>4) Delegation Brief</h2>
+    <table>
+      <tr><th>Task</th><th>Definition of Done</th><th>Owner</th><th>Deadline</th></tr>
+      <tr><td style="height:120px"></td><td></td><td></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="sheet">
+    <h2>5) Automation Inventory</h2>
+    <table>
+      <tr><th>Process</th><th>Trigger</th><th>Tool</th><th>Status</th></tr>
+      <tr><td style="height:120px"></td><td></td><td></td><td></td></tr>
+    </table>
+  </div>
+
+  <p class="muted">© 80/20 Blueprint — Print for personal use.</p>
+</div>
+</body>
+</html>
+"""
+open(os.path.join(base, "worksheets.html"), "w", encoding="utf-8").write(worksheets_html)
+
+# ---------- README.txt ----------
+readme = f"""80/20 Blueprint — Book + PWA App
+=================================
+
+What’s inside
+-------------
+- index.html       → Production-ready PWA website + app (Analyzer, Habits, 30-Day Challenge, i18n)
+- manifest.json    → PWA manifest
+- sw.js            → Service worker for offline support + caching
+- book.html        → Printable book draft (HTML with print CSS)
+- worksheets.html  → Printable worksheets (HTML)
+- assets/icon-*.png→ App icons
+- README.txt       → This file
+
+How to deploy (Hostinger, Netlify, Replit, GitHub Pages)
+---------------------------------------------------------
+1) Unzip the folder.
+2) Upload all files as-is to your web root (e.g., `public_html` on Hostinger) or to a static host.
+3) Ensure `index.html` is at the root URL. The service worker requires HTTPS in production.
+4) Open your site. Click “Install App” to add it to home screen (mobile) or as a desktop app.
+5) Customize text (i18n) and visuals directly in `index.html` (search for `i18n` object).
+
+Using the Analyzer
+------------------
+- Add tasks with time, impact, effort, urgency, and alignment.
+- The app calculates a leverage score and tags the top 20% items as “Vital 20%”.
+- The Pareto chart shows how quickly you reach ~80% of value from the first items.
+- Export/Import your tasks from the buttons above the task list.
+
+Brand note
+----------
+This project pledges 10% of profits to fight hunger. Thank you for building with purpose.
+
+Last updated: {today}
+"""
+open(os.path.join(base, "README.txt"), "w", encoding="utf-8").write(readme)
+
+# ---------- Zip everything ----------
+zip_path = "/mnt/data/pareto8020_package.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, _, files in os.walk(base):
+        for f in files:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, base)
+            z.write(full, arcname=f"pareto8020/{rel}")
+
+zip_path, base, os.listdir(base)
